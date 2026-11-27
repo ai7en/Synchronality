@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rom Sync</title>
+<style>
+:root{--bg:#121826;--panel:#1c2540;--panel2:#242f52;--text:#e8edf7;--dim:#8c96ac;--green:#60d67c;--blue:#68aeff;--orange:#ffae48;--red:#f26868;--acc:#3f6fd0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:72px}
+header{position:sticky;top:0;background:#1c2540;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;z-index:5;border-bottom:1px solid #2b3760}
+header b{font-size:18px}.sub{color:var(--dim);font-size:13px}
+main{padding:14px 16px;max-width:760px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#1c2540;border-top:1px solid #2b3760;z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--dim);padding:14px 4px;font-size:14px}
+nav button.on{color:var(--text);box-shadow:inset 0 3px var(--acc)}
+.card{background:var(--panel);border-radius:12px;padding:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--panel2);border-radius:10px;padding:10px 12px}
+.stat .n{font-size:26px;font-weight:700}.stat .l{font-size:13px;color:var(--dim)}
+.g{color:var(--green)}.b{color:var(--blue)}.o{color:var(--orange)}.r{color:var(--red)}.d{color:var(--dim)}
+.row{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid #2b3760}
+.row:last-child{border:0}.row .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{font-size:11px;font-weight:700;padding:3px 7px;border-radius:5px;color:#121826;min-width:58px;text-align:center}
+.chip.synced{background:var(--green)}.chip.cloud{background:var(--blue)}.chip.device{background:var(--orange)}.chip.diff{background:var(--red)}
+button.btn{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:11px 14px;font-size:15px}
+button.btn.red{background:#b23b3b}button.btn.gray{background:#3a4670}button.btn:disabled{opacity:.4}
+select,input[type=text],input[type=password]{width:100%;background:#121826;color:var(--text);border:1px solid #3a4670;border-radius:9px;padding:11px;font-size:16px}
+label{display:block;margin:12px 0 4px;color:var(--dim);font-size:13px}
+.bar{height:14px;background:#121826;border-radius:7px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--green)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0}.tabs button{white-space:nowrap}
+.actions{position:sticky;bottom:60px;display:flex;gap:8px;flex-wrap:wrap;background:var(--bg);padding:8px 0}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;color:#c5cde0;background:#121826;padding:10px;border-radius:8px;max-height:60vh;overflow:auto}
+.hidden{display:none}.msg{padding:10px;border-radius:8px;margin:8px 0;background:#2a3868}
+input[type=checkbox]{width:22px;height:22px}
+.login{max-width:340px;margin:18vh auto;text-align:center}.login input{text-align:center;font-size:28px;letter-spacing:8px}
+</style>
+</head>
+<body>
+<div id="login" class="login hidden">
+  <h2>Rom Sync</h2>
+  <p class="d">Введите PIN с экрана консоли</p>
+  <input id="pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
+  <p id="lerr" class="r"></p>
+  <button class="btn" onclick="doLogin()" style="width:100%">Войти</button>
+</div>
+
+<div id="app" class="hidden">
+<header><div><b>Rom Sync</b><div class="sub" id="hsub"></div></div><button class="btn gray" onclick="rescan('*')">Обновить</button></header>
+<main>
+  <section id="t-home">
+    <div id="job" class="card hidden"></div>
+    <div id="alert"></div>
+    <div class="card"><div class="grid" id="totals"></div><div class="sub" id="free" style="margin-top:10px"></div></div>
+    <h3>Системы</h3><div class="sub" style="text-align:right;margin:-6px 4px 6px"><span class="g">синхр.</span> <span class="b">облако</span> <span class="o">устр.</span> <span class="r">разл.</span></div><div class="card" id="systems"></div>
+    <h3>Последние операции</h3><div class="card" id="hist"></div>
+  </section>
+  <section id="t-games" class="hidden">
+    <select id="sysSel" onchange="loadGames()"></select>
+    <div class="tabs" id="ftabs"></div>
+    <div class="card" id="glist"></div>
+    <div class="actions" id="gact"></div>
+  </section>
+  <section id="t-cloud" class="hidden">
+    <div class="card">
+      <label>Сервис</label><select id="c_type" onchange="typeChanged()"></select>
+      <div id="c_user_w"><label>Логин</label><input id="c_user" type="text" autocomplete="off" autocapitalize="off"></div>
+      <div id="c_pass_w"><label>Пароль приложения <span class="d" id="pwhint"></span></label><input id="c_password" type="password" autocomplete="new-password"></div>
+      <div id="c_url_w"><label>Адрес WebDAV (url)</label><input id="c_url" type="text" autocapitalize="off"></div>
+      <div id="c_path_w"><label>Папка (path)</label><input id="c_path" type="text" autocapitalize="off"></div>
+      <label>Папка с ромами в облаке</label><input id="c_root" type="text" autocapitalize="off">
+      <div class="d" id="c_help" style="margin-top:10px;font-size:13px"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn gray" onclick="testCloud()">Проверить</button>
+        <button class="btn" onclick="saveCloud()">Сохранить и подключить</button>
+      </div>
+      <div id="c_msg"></div>
+    </div>
+    <div class="card">
+      <b>Прочее</b>
+      <label><input type="checkbox" id="a_media"> Синхронизировать картинки и видео</label>
+      <label><input type="checkbox" id="a_swap"> Поменять кнопки A и B на консоли</label>
+      <label>Папка ромов на устройстве</label><select id="a_roms"></select>
+      <div style="margin-top:12px"><button class="btn" onclick="saveApp()">Сохранить</button></div>
+    </div>
+  </section>
+  <section id="t-log" class="hidden"><div class="card"><pre id="logbox">...</pre></div></section>
+</main>
+<nav>
+  <button data-t="home" class="on" onclick="tab('home')">Обзор</button>
+  <button data-t="games" onclick="tab('games')">Игры</button>
+  <button data-t="cloud" onclick="tab('cloud')">Облако</button>
+  <button data-t="log" onclick="tab('log')">Журнал</button>
+</nav>
+</div>
+
+<script>
+var PIN = ""; try { PIN = localStorage.getItem("rs_pin") || ""; } catch(e) {}
+var S = null, CUR = "home", GAMES = null, FILTER = "all", MARK = {}, CFG = null, polling = null;
+var HELP = {yandex:"Яндекс.Диск: пароль приложения (id.yandex.ru - Безопасность - Пароли приложений - Файлы WebDAV).",
+ mailru:"Mail.ru: пароль для внешнего приложения.", pcloud:"pCloud (США). Для Европы выберите pcloud_eu.",
+ pcloud_eu:"pCloud (Европа).", koofr:"Koofr: пароль приложения.",
+ nextcloud:"Адрес вида https://хост/remote.php/dav/files/ЛОГИН/", webdav:"Любой WebDAV-сервер.",
+ local:"Обычная папка (флешка, сетевой диск).", rclone:"Через rclone: нужен rclone.conf на устройстве."};
+var STN = {synced:"ОК", cloud:"ОБЛАКО", device:"УСТР.", diff:"РАЗЛ."};
+function $(i){return document.getElementById(i)}
+function esc(s){var d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML}
+function fmt(n){n=+n||0;var u=["Б","КБ","МБ","ГБ"],i=0;while(n>=1024&&i<3){n/=1024;i++}return (i?n.toFixed(n<100?1:0):n)+" "+u[i]}
+function eta(s){if(s==null)return"--";return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
+function api(path, body){
+  var o={headers:{"X-Pin":PIN}};
+  if(body!==undefined){o.method="POST";o.body=JSON.stringify(body);o.headers["Content-Type"]="application/json"}
+  return fetch(path,o).then(function(r){return r.json().then(function(j){if(r.status==401){showLogin(j.error);throw new Error("auth")}if(!r.ok)throw new Error(j.error||r.status);return j})});
+}
+function showLogin(msg){$("app").classList.add("hidden");$("login").classList.remove("hidden");$("lerr").textContent=msg||"";if(polling){clearInterval(polling);polling=null}}
+function doLogin(){PIN=$("pin").value.trim();try{localStorage.setItem("rs_pin",PIN)}catch(e){}start()}
+function start(){api("/api/state").then(function(s){$("login").classList.add("hidden");$("app").classList.remove("hidden");S=s;render();if(!polling)polling=setInterval(poll,1500)}).catch(function(e){if(e.message!="auth")$("lerr").textContent="Нет связи с консолей"})}
+function poll(){api("/api/state").then(function(s){var was=S&&S.job&&S.job.state=="running";S=s;render();if(was&&!(s.job&&s.job.state=="running")&&CUR=="games")loadGames()}).catch(function(){})}
+function tab(t){CUR=t;["home","games","cloud","log"].forEach(function(x){$("t-"+x).classList.toggle("hidden",x!=t)});
+  document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t==t)});
+  if(t=="games")fillSys();if(t=="cloud")loadCfg();if(t=="log")loadLog();if(t=="games")loadGames();}
+function render(){
+  var s=S;$("hsub").textContent=(s.firmware||"").toUpperCase()+" - "+(s.online?"облако подключено":"без облака");
+  var a="";if(s.status=="loading")a='<div class="msg">Подключение...</div>';
+  if(s.status=="error")a='<div class="msg r">'+esc(s.error)+'<div style="margin-top:8px"><button class="btn" onclick="tab(\'cloud\')">Настроить облако</button> <button class="btn gray" onclick="api(\'/api/reload\',{})">Повторить</button></div></div>';
+  $("alert").innerHTML=a;
+  var t=s.totals;
+  if(t){var c=t.counts,z=t.sizes;
+    $("totals").innerHTML=[["synced","Синхронизировано","g"],["cloud","Только в облаке","b"],["device","Только на устройстве","o"],["diff","Различаются","r"]].map(function(x){return '<div class="stat"><div class="n '+x[2]+'">'+c[x[0]]+'</div><div class="l">'+x[1]+" - "+fmt(z[x[0]])+'</div></div>'}).join("");
+    $("free").textContent="Свободно на устройстве: "+fmt(s.free)+(t.scanning?"  (идёт проверка облака: осталось систем "+t.scanning+")":"");}
+  $("systems").innerHTML=(s.systems.length?s.systems.map(function(x){var c=x.counts;return '<div class="row" onclick="openSys(\''+esc(x.id)+'\')"><div class="name">'+esc(x.label)+(x.state=="error"?' <span class="r">!</span>':"")+'</div>'+
+    (x.scanned?'<span class="g">'+c.synced+'</span><span class="b">'+c.cloud+'</span><span class="o">'+c.device+'</span><span class="r">'+c.diff+'</span>':'<span class="d">...</span>')+'</div>'}).join(""):'<div class="d">Систем нет</div>');
+  $("hist").innerHTML=s.history.length?s.history.map(function(h){var k={down:"Загрузка",up:"Выгрузка",del_dev:"Удаление с устройства",del_cloud:"Удаление из облака"};var kn=h.kind.split(",").map(function(x){return k[x]||x}).join(", ");
+    return '<div class="row"><div class="name">'+esc(kn)+' <span class="d">'+esc(h.system)+'</span></div><span class="d">'+h.ok+"/"+h.total+(h.bytes?" - "+fmt(h.bytes):"")+(h.errors?' <span class="r">ошибок '+h.errors+'</span>':"")+'</span></div>'}).join(""):'<div class="d">Пока пусто</div>';
+  var j=s.job,jb=$("job");
+  if(j&&(j.state=="running"||(j.errors&&j.errors.length))){jb.classList.remove("hidden");var p=j.total_bytes?Math.min(100,100*j.bytes/j.total_bytes):0;
+    jb.innerHTML=(j.state=="running"?'<b>'+esc(j.name)+'</b><div class="sub">'+j.item+" из "+j.total_items+" - "+esc(j.file)+'</div>':'<b>Завершено: '+j.ok+" из "+j.total_items+'</b>')+
+    (j.total_bytes&&j.state=="running"?'<div class="bar" style="margin:10px 0"><i style="width:'+p+'%"></i></div><div class="sub">'+fmt(j.bytes)+" / "+fmt(j.total_bytes)+" - "+fmt(j.speed)+"/с - осталось "+eta(j.eta)+'</div>':"")+
+    (j.state=="running"?'<div style="margin-top:10px"><button class="btn red" onclick="api(\'/api/job/cancel\',{})">Отменить</button></div>':"")+
+    (j.errors.length?'<div class="r" style="margin-top:8px">'+j.errors.map(function(e){return esc(e.name)+": "+esc(e.text)}).join("<br>")+'</div>':"");
+  } else jb.classList.add("hidden");
+}
+function openSys(id){tab("games");$("sysSel").value=id;loadGames()}
+function rescan(id){api("/api/rescan",{system:id}).then(function(){setTimeout(poll,800)})}
+function fillSys(){var sel=$("sysSel"),cur=sel.value;sel.innerHTML=S.systems.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.label)+"</option>"}).join("");if(cur)sel.value=cur}
+function loadGames(){var id=$("sysSel").value;if(!id){return}MARK={};api("/api/games?system="+encodeURIComponent(id)).then(function(g){GAMES=g;renderGames()}).catch(function(e){$("glist").innerHTML='<div class="r">'+esc(e.message)+"</div>"})}
+function renderGames(){
+  var f=[["all","Все"],["synced","Синхр."],["cloud","Облако"],["device","Устр."],["diff","Разл."]];
+  $("ftabs").innerHTML=f.map(function(x){return '<button class="btn '+(FILTER==x[0]?"":"gray")+'" onclick="FILTER=\''+x[0]+'\';renderGames()">'+x[1]+"</button>"}).join("");
+  var list=GAMES.games.filter(function(g){return FILTER=="all"||g.status==FILTER});
+  $("glist").innerHTML=list.length?list.map(function(g){return '<label class="row" style="margin:0;color:inherit;font-size:16px"><input type="checkbox" '+(MARK[g.key]?"checked":"")+' onchange="MARK[this.dataset.k]=this.checked;renderActs()" data-k="'+esc(g.key)+'"><span class="chip '+g.status+'">'+STN[g.status]+'</span><span class="name">'+esc(g.name)+'</span><span class="d" style="font-size:12px">'+fmt(g.size)+"</span></label>"}).join(""):'<div class="d">Нет игр</div>';
+  renderActs();
+}
+function marked(){return Object.keys(MARK).filter(function(k){return MARK[k]})}
+function renderActs(){
+  var m=marked(),n=m.length;var rows=GAMES?GAMES.games.filter(function(g){return MARK[g.key]}):[];
+  var hasC=rows.some(function(g){return g.status!="device"}),hasD=rows.some(function(g){return g.status!="cloud"}),both=rows.some(function(g){return g.status=="synced"||g.status=="diff"});
+  var btn=function(a,t,cls,ok){return ok?'<button class="btn '+cls+'" onclick="act(\''+a+'\')">'+t+"</button>":""};
+  $("gact").innerHTML=n?('<span class="sub" style="width:100%">Отмечено: '+n+'</span>'+btn("down","Скачать","",rows.some(function(g){return g.status=="cloud"||g.status=="diff"}))+btn("up","Выгрузить","",rows.some(function(g){return g.status=="device"||g.status=="diff"}))+btn("del_dev","Удалить с устройства","red",hasD)+btn("del_cloud","Удалить из облака","red",hasC)+btn("del_both","Удалить везде","red",both)):
+   '<button class="btn gray" onclick="selAll()">Отметить все в списке</button>';
+}
+function selAll(){GAMES.games.filter(function(g){return FILTER=="all"||g.status==FILTER}).forEach(function(g){MARK[g.key]=true});renderGames()}
+function act(a){var names={down:"скачать",up:"выгрузить",del_dev:"удалить с устройства",del_cloud:"удалить из облака",del_both:"удалить везде"};var m=marked();
+  if(a.indexOf("del")==0&&!confirm("Точно "+names[a]+" ("+m.length+" шт.)? Отменить нельзя."))return;
+  api("/api/action",{system:$("sysSel").value,keys:m,action:a}).then(function(){MARK={};tab("home");setTimeout(poll,400)}).catch(function(e){alert(e.message)})}
+function loadLog(){api("/api/log").then(function(r){$("logbox").textContent=r.log||"(пусто)"})}
+function loadCfg(){api("/api/config").then(function(c){CFG=c;var sel=$("c_type");sel.innerHTML='<option value="">- выберите -</option>'+c.types.map(function(t){return '<option value="'+t+'">'+t+"</option>"}).join("");
+  sel.value=c.cloud.type;$("c_user").value=c.cloud.user;$("c_url").value=c.cloud.url;$("c_path").value=c.cloud.path;$("c_root").value=c.cloud.root||"GameROMs";$("c_password").value="";$("pwhint").textContent=c.password_set?"(сохранён, оставьте пустым чтобы не менять)":"";
+  $("a_media").checked=c.app.media;$("a_swap").checked=c.app.swap_ab;$("a_roms").innerHTML=(c.app.roots.length?c.app.roots:[c.app.roms_dir]).map(function(r){return '<option '+(r==c.app.roms_dir?"selected":"")+">"+esc(r)+"</option>"}).join("");typeChanged()})}
+function typeChanged(){var t=$("c_type").value;var web=["yandex","mailru","pcloud","pcloud_eu","koofr","nextcloud","webdav"].indexOf(t)>=0;
+  $("c_user_w").classList.toggle("hidden",!web);$("c_pass_w").classList.toggle("hidden",!web);$("c_url_w").classList.toggle("hidden",["nextcloud","webdav"].indexOf(t)<0);$("c_path_w").classList.toggle("hidden",t!="local");$("c_help").textContent=HELP[t]||""}
+function cloudVals(){return {type:$("c_type").value,user:$("c_user").value,password:$("c_password").value,url:$("c_url").value,path:$("c_path").value,root:$("c_root").value||"GameROMs"}}
+function testCloud(){$("c_msg").innerHTML='<div class="msg">Проверяю...</div>';api("/api/config/test",{cloud:cloudVals()}).then(function(r){$("c_msg").innerHTML='<div class="msg '+(r.ok?"g":"r")+'">'+esc(r.text)+"</div>"})}
+function saveCloud(){api("/api/config",{cloud:cloudVals()}).then(function(){$("c_msg").innerHTML='<div class="msg g">Сохранено, подключаюсь...</div>';setTimeout(function(){tab("home");poll()},1200)})}
+function saveApp(){api("/api/config",{app:{media:$("a_media").checked,swap_ab:$("a_swap").checked,roms_dir:$("a_roms").value}}).then(function(){$("c_msg").innerHTML='<div class="msg g">Сохранено</div>';rescan("*")})}
+if(PIN)start();else showLogin("");
+</script>
+</body>
+</html>

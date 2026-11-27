@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "name": "romsync.zip",
+  "items": ["Rom Sync.sh", "romsync"],
+  "items_opt": null,
+  "attr": {
+    "title": "Rom Sync",
+    "porter": "AI7EN",
+    "desc": "Синхронизация ромов с облаком (WebDAV: Яндекс.Диск, Mail.ru, pCloud, Koofr, Nextcloud) вручную: показывает, что синхронизировано, что только в облаке, что только на устройстве; загрузка, выгрузка и удаление.",
+    "inst": "Распакуйте архив в папку ports. Облако настраивается в самом приложении (на консоли или с телефона). Подробности: romsync/README.txt",
+    "genres": ["utility"],
+    "image": {},
+    "rtr": true,
+    "exp": false,
+    "runtime": null,
+    "reqs": [],
+    "arch": ["aarch64", "armhf"]
+  }
+}

@@ -1,0 +1,21 @@
+# Настройки облака для Rom Sync
+# Скопируйте этот файл на компьютере, заполните и положите обратно в папку приложения.
+#
+# type:
+#   yandex     - Яндекс.Диск (пароль приложения)
+#   mailru     - Облако Mail.ru (пароль приложения)
+#   pcloud     - pCloud (регион США; для Европы type = pcloud_eu)
+#   koofr      - Koofr
+#   nextcloud  - Nextcloud / ownCloud: укажите url вида https://хост/remote.php/dav/files/ЛОГИН/
+#   webdav     - любой WebDAV: укажите url
+#   local      - обычная папка (флешка, сетевой диск): укажите path
+#   rclone     - через rclone (Mega и др.), нужен rclone.conf с remote [cloud]
+[cloud]
+type =
+user =
+password =
+url =
+path =
+# Папка с ромами в облаке (как в Save Sync)
+root = GameROMs
+verify_tls = true

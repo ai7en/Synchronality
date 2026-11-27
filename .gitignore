@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+dist/
+out/
+romsync/log.txt
+romsync/launch.log
+romsync/history.json
+romsync/config.ini
+romsync/cloud.ini
+romsync/rclone.conf
+romsync/bin/
