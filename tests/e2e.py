@@ -86,6 +86,9 @@ wait(lambda: app.job.state == "done"); app.render()
 assert not os.path.exists(os.path.join(DAV, "GameROMs/scummvm/Monkey")), "folder not deleted"
 app.handle("ok"); app.handle("back"); shot("8_systems_after")
 app.mode = "settings"; shot("9_settings")
+app.mode = "systems"; cfg.font_size = 2; shot("9b_systems_big")
+app.sys_sel = [i for i, si in enumerate(app.sys_list()) if si.id == "gba"][0]; app.handle("ok"); wait(lambda: app.popup == ""); shot("9c_games_big")
+app.handle("back"); cfg.font_size = 0
 # неверный пароль
 open(os.path.join(APP, "cloud.ini"), "w").write("[cloud]\ntype=webdav\nurl=http://127.0.0.1:%d/\nuser=u\npassword=bad\n" % port)
 app.mode = "error"; app.err = ""; app.start_loading(); wait(lambda: app.mode == "error"); shot("10_error"); print("ERR:", app.err)

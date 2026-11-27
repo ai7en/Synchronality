@@ -46,7 +46,7 @@ TR = {
         "p_down": "Загрузка", "p_up": "Выгрузка", "p_del": "Удаление",
         "r_title": "Готово", "r_ok": "Выполнено", "r_err": "Ошибки", "r_cancel": "Операция отменена",
         "free": "Своб.", "set_title": "Настройки", "s_roms": "Папка ромов", "s_media": "Картинки и видео",
-        "s_swap": "Поменять кнопки A и B", "s_lang": "Язык", "s_rescan": "Перечитать всё", "s_exit": "Выйти из приложения",
+        "s_swap": "Поменять кнопки A и B", "s_lang": "Язык", "s_font": "Размер шрифта", "font_0": "Мелкий", "font_1": "Средний", "font_2": "Крупный", "s_rescan": "Перечитать всё", "s_exit": "Выйти из приложения",
         "on": "Вкл", "off": "Выкл", "log": "Журнал: log.txt в папке приложения",
         "e_cfg": "Заполните файл cloud.ini в папке приложения\n(на компьютере) и запустите снова.",
         "retry": "Повторить", "unk_fw": "Прошивка не определена", "exit_q": "Выйти из приложения?",
@@ -84,7 +84,7 @@ TR = {
         "p_down": "Downloading", "p_up": "Uploading", "p_del": "Deleting",
         "r_title": "Done", "r_ok": "Completed", "r_err": "Errors", "r_cancel": "Operation cancelled",
         "free": "Free", "set_title": "Settings", "s_roms": "ROMs folder", "s_media": "Images and videos",
-        "s_swap": "Swap A and B buttons", "s_lang": "Language", "s_rescan": "Rescan everything", "s_exit": "Quit",
+        "s_swap": "Swap A and B buttons", "s_lang": "Language", "s_font": "Font size", "font_0": "Small", "font_1": "Medium", "font_2": "Large", "s_rescan": "Rescan everything", "s_exit": "Quit",
         "on": "On", "off": "Off", "log": "Log: log.txt in the app folder",
         "e_cfg": "Fill in cloud.ini in the app folder\n(on a computer) and start again.",
         "retry": "Retry", "unk_fw": "Firmware not detected", "exit_q": "Quit the app?",
@@ -108,7 +108,24 @@ def fmt_eta(s):
 
 
 class App(object):
-    ROW = 24
+    ROW0 = 24
+    LIST_TOP = 64            # верх области списка
+    LIST_BOT = 422           # низ области списка (ниже - строка веб-адреса и подсказки)
+
+    @property
+    def lv(self):
+        return getattr(self.cfg, "font_size", 0)
+
+    @property
+    def ROW(self):
+        return (24, 28, 32)[self.lv]
+
+    def fl(self, f):
+        """Шрифт списка с учётом настройки размера."""
+        return f if self.lv == 0 else f + str(self.lv)
+
+    def list_rows(self, top=None):
+        return (self.LIST_BOT - (top or self.LIST_TOP)) // self.ROW
 
     def __init__(self, sdl, font, cfg, lib_factory, log):
         self.s = sdl
@@ -419,7 +436,7 @@ class App(object):
                 self.mode = "systems"
 
     def on_settings(self, act):
-        items = ["roms", "media", "swap", "lang", "cloud", "rescan", "exit"]
+        items = ["roms", "media", "swap", "font", "lang", "cloud", "rescan", "exit"]
         if act == "up":
             self.set_sel = (self.set_sel - 1) % len(items)
         elif act == "down":
@@ -444,6 +461,11 @@ class App(object):
             elif it == "swap":
                 self.cfg.swap_ab = not self.cfg.swap_ab
                 self.cfg.save()
+            elif it == "font":
+                step = -1 if act == "left" else 1
+                self.cfg.font_size = (self.cfg.font_size + step) % 3
+                self.cfg.save()
+                self.g_top = self.sys_top = 0
             elif it == "lang":
                 self.cfg.lang = "en" if self.cfg.lang == "ru" else "ru"
                 self.cfg.save()
@@ -547,7 +569,7 @@ class App(object):
         self.text(12, y0, "", "S")
         for x, k, c in ((390, "synced", GREEN), (460, "cloud", BLUE), (540, "device", ORANGE), (620, "diff", RED)):
             self.text(x, y0, self.t(k), "S", c, "r")
-        rows = 16
+        rows = self.list_rows(y0 + 20)
         if self.sys_sel < self.sys_top:
             self.sys_top = self.sys_sel
         if self.sys_sel >= self.sys_top + rows:
@@ -559,11 +581,11 @@ class App(object):
             y = y0 + 20 + (i - self.sys_top) * self.ROW
             if i == self.sys_sel:
                 self.rect(6, y - 2, 628, self.ROW, SEL)
-            self.text(14, y + 1, si.label, "M", TEXT, maxw=300)
+            self.text(14, y + (self.ROW - self.f.height(self.fl("M"))) // 2, si.label, self.fl("M"), TEXT, maxw=300)
             if si.counts:
                 c = si.counts
                 for x, k, col in ((390, "synced", GREEN), (460, "cloud", BLUE), (540, "device", ORANGE), (620, "diff", RED)):
-                    self.text(x, y + 1, str(c[k]) if c[k] else "-", "M", col if c[k] else DIM, "r")
+                    self.text(x, y + (self.ROW - self.f.height(self.fl("M"))) // 2, str(c[k]) if c[k] else "-", self.fl("M"), col if c[k] else DIM, "r")
             else:
                 self.text(620, y + 1, self.spinner() if si.state == "scanning" else "...", "M", DIM, "r")
             if si.state == "error":
@@ -587,7 +609,7 @@ class App(object):
                                                           self.t("device"), c["device"], self.t("diff"), c["diff"]),
                   "S", DIM, "r")
         vr = self.visible_rows()
-        rows = 15
+        rows = self.list_rows(66)
         if self.g_sel < self.g_top:
             self.g_top = self.g_sel
         if self.g_sel >= self.g_top + rows:
@@ -604,18 +626,22 @@ class App(object):
             if i == self.g_sel:
                 self.rect(6, y - 2, 628, self.ROW, SEL)
             col = STATUS_COLOR[r.status]
+            R = self.ROW
+            cy = y + (R - 2) // 2                   # центр строки
             if r.marked:
-                self.rect(12, y + 3, 14, 14, GREEN)
-                self.text(19, y, "✓", "S", BG, "c")
+                self.rect(12, cy - 7, 14, 14, GREEN)
+                self.text(19, cy - 8, "✓", "S", BG, "c")
             else:
-                self.rect(12, y + 3, 14, 14, DIM)
-                self.rect(14, y + 5, 10, 10, SEL if i == self.g_sel else BG)
-            self.rect(34, y + 2, 64, 17, col)
-            self.text(66, y + 3, self.t("st_" + r.status), "S", BG, "c")
-            self.text(106, y + 1, r.name, "M", TEXT, maxw=430)
-            self.text(626, y + 1, G.fmt_size(r.size), "S", DIM, "r")
+                self.rect(12, cy - 7, 14, 14, DIM)
+                self.rect(14, cy - 5, 10, 10, SEL if i == self.g_sel else BG)
+            self.rect(34, cy - 9, 64, 18, col)
+            self.text(66, cy - 8, self.t("st_" + r.status), "S", BG, "c")
+            fm = self.fl("M")
+            self.text(106, cy - self.f.height(fm) // 2, r.name, fm, TEXT, maxw=420)
+            fs = self.fl("S")
+            self.text(626, cy - self.f.height(fs) // 2, G.fmt_size(r.size), fs, DIM, "r")
         if len(vr) > rows:       # полоса прокрутки
-            h = 15 * self.ROW
+            h = rows * self.ROW
             bh = max(16, h * rows // len(vr))
             self.rect(634, 64 + (h - bh) * self.g_top // max(1, len(vr) - rows), 4, bh, DIM)
         m = sum(1 for r in self.rows if r.marked)
@@ -701,16 +727,17 @@ class App(object):
         self.header(self.t("set_title"))
         on = lambda v: self.t("on") if v else self.t("off")
         items = [(self.t("s_roms"), self.cfg.roms_dir or "-"), (self.t("s_media"), on(self.cfg.media)),
-                 (self.t("s_swap"), on(self.cfg.swap_ab)), (self.t("s_lang"), self.cfg.lang.upper()),
+                 (self.t("s_swap"), on(self.cfg.swap_ab)),
+                 (self.t("s_font"), self.t("font_%d" % self.cfg.font_size)), (self.t("s_lang"), self.cfg.lang.upper()),
                  (self.t("s_cloud"), self.cfg.cloud_values().get("type") or "-"), (self.t("s_rescan"), ""), (self.t("s_exit"), "")]
         for i, (a, b) in enumerate(items):
-            y = 56 + i * 40
+            y = 50 + i * 36
             if i == self.set_sel:
-                self.rect(6, y - 4, 628, 36, SEL)
+                self.rect(6, y - 4, 628, 32, SEL)
             self.text(16, y + 4, a, "M", TEXT, maxw=300)
             self.text(626, y + 4, b, "M", ORANGE, "r", maxw=300)
-        self.text(16, 320, self.t("log"), "S", DIM)
-        self.text(16, 342, "%s %s" % (self.cfg.firmware, self.cfg.app_dir), "S", DIM, maxw=610)
+        self.text(16, 350, self.t("log"), "S", DIM)
+        self.text(16, 372, "%s %s" % (self.cfg.firmware, self.cfg.app_dir), "S", DIM, maxw=610)
         self.footer(self.t("h_set"))
 
     # ------------------------------------------------------------ фоновые запросы (веб)

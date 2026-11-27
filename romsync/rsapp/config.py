@@ -32,6 +32,8 @@ verify_tls = true
 DEFAULT_INI = u"""[app]
 lang = ru
 swap_ab = false
+# размер шрифта списков: 0 - мелкий, 1 - средний, 2 - крупный
+font_size = 0
 media = false
 roms_dir =
 # Веб-интерфейс (открывается с телефона, пока приложение запущено)
@@ -169,6 +171,10 @@ class Config(object):
         self.lang = g("lang", "ru") or "ru"
         self.swap_ab = _bool(g("swap_ab"))
         self.media = _bool(g("media"))
+        try:
+            self.font_size = max(0, min(2, int(g("font_size", "0") or 0)))
+        except ValueError:
+            self.font_size = 0
         self.roms_dir = g("roms_dir").strip()
         self.web = _bool(g("web"), True)
         try:
@@ -189,6 +195,7 @@ class Config(object):
         cp.set("app", "lang", self.lang)
         cp.set("app", "swap_ab", "true" if self.swap_ab else "false")
         cp.set("app", "media", "true" if self.media else "false")
+        cp.set("app", "font_size", str(self.font_size))
         cp.set("app", "roms_dir", self.roms_dir)
         cp.set("app", "web", "true" if self.web else "false")
         cp.set("app", "web_port", str(self.web_port))

@@ -3,11 +3,16 @@
 import json, sys, zlib
 from PIL import Image, ImageDraw, ImageFont
 D = "/usr/share/fonts/truetype/dejavu/"
-FONTS = {"S": ("DejaVuSans.ttf", 13), "M": ("DejaVuSans.ttf", 16), "MB": ("DejaVuSans-Bold.ttf", 16),
-         "L": ("DejaVuSans-Bold.ttf", 22)}
+FONTS = {}
+for lv, (a, b, c) in enumerate(((13, 16, 22), (15, 19, 24), (17, 22, 26))):
+    suf = "" if lv == 0 else str(lv)
+    FONTS["S" + suf] = ("DejaVuSans.ttf", a)
+    FONTS["M" + suf] = ("DejaVuSans.ttf", b)
+    FONTS["MB" + suf] = ("DejaVuSans-Bold.ttf", b)
+    FONTS["L" + suf] = ("DejaVuSans-Bold.ttf", c)
 chars = [chr(c) for c in range(32, 127)] + [chr(c) for c in range(0x410, 0x450)] + ["Ё", "ё", "«", "»", "—", "–", "…", "•", "×", "↑", "↓", "←", "→", "✓", "≠", "№", "°", "▲", "▼", "■"]
 W = 1024
-atlas = Image.new("L", (W, 512), 0)
+atlas = Image.new("L", (W, 2048), 0)
 meta = {}
 x = y = rowh = 0
 for key, (fn, size) in FONTS.items():

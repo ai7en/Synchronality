@@ -89,11 +89,11 @@ class LocalBackend(Backend):
         return os.path.join(self.root, *_clean(path).split("/")) if _clean(path) else self.root
 
     def check(self):
+        # корень не создаём: если сетевой диск не смонтирован, не надо плодить пустую папку на карте
         if not os.path.isdir(self.root):
-            try:
-                os.makedirs(self.root)
-            except OSError as e:
-                raise CloudError("папка облака недоступна: %s" % e)
+            raise CloudError("папка %s недоступна: если это сетевой диск, он не смонтирован" % self.root)
+        if not os.access(self.root, os.W_OK):
+            raise CloudError("в папку %s нельзя писать" % self.root)
 
     def listdir(self, path):
         p = self._p(path)

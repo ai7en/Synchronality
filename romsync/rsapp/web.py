@@ -160,7 +160,7 @@ class WebServer(object):
         cv = cfg.cloud_values()
         pw = bool(cv.pop("password", ""))
         return {"cloud": cv, "password_set": pw,
-                "app": {"media": cfg.media, "swap_ab": cfg.swap_ab, "lang": cfg.lang, "roms_dir": cfg.roms_dir,
+                "app": {"media": cfg.media, "swap_ab": cfg.swap_ab, "font_size": cfg.font_size, "lang": cfg.lang, "roms_dir": cfg.roms_dir,
                         "roots": cfg.roots},
                 "types": ["yandex", "mailru", "pcloud", "pcloud_eu", "koofr", "nextcloud", "webdav", "local", "rclone"]}
 
@@ -172,6 +172,8 @@ class WebServer(object):
         if isinstance(ap, dict):
             if "media" in ap:
                 cfg.media = bool(ap["media"])
+            if ap.get("font_size") in (0, 1, 2):
+                cfg.font_size = ap["font_size"]
             if "swap_ab" in ap:
                 cfg.swap_ab = bool(ap["swap_ab"])
             if ap.get("lang") in ("ru", "en"):

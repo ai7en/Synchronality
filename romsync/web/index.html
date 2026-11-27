@@ -80,6 +80,7 @@ input[type=checkbox]{width:22px;height:22px}
       <b>Прочее</b>
       <label><input type="checkbox" id="a_media"> Синхронизировать картинки и видео</label>
       <label><input type="checkbox" id="a_swap"> Поменять кнопки A и B на консоли</label>
+      <label>Размер шрифта на консоли</label><select id="a_font"><option value="0">Мелкий</option><option value="1">Средний</option><option value="2">Крупный</option></select>
       <label>Папка ромов на устройстве</label><select id="a_roms"></select>
       <div style="margin-top:12px"><button class="btn" onclick="saveApp()">Сохранить</button></div>
     </div>
@@ -166,13 +167,13 @@ function act(a){var names={down:"скачать",up:"выгрузить",del_dev
 function loadLog(){api("/api/log").then(function(r){$("logbox").textContent=r.log||"(пусто)"})}
 function loadCfg(){api("/api/config").then(function(c){CFG=c;var sel=$("c_type");sel.innerHTML='<option value="">- выберите -</option>'+c.types.map(function(t){return '<option value="'+t+'">'+t+"</option>"}).join("");
   sel.value=c.cloud.type;$("c_user").value=c.cloud.user;$("c_url").value=c.cloud.url;$("c_path").value=c.cloud.path;$("c_root").value=c.cloud.root||"GameROMs";$("c_password").value="";$("pwhint").textContent=c.password_set?"(сохранён, оставьте пустым чтобы не менять)":"";
-  $("a_media").checked=c.app.media;$("a_swap").checked=c.app.swap_ab;$("a_roms").innerHTML=(c.app.roots.length?c.app.roots:[c.app.roms_dir]).map(function(r){return '<option '+(r==c.app.roms_dir?"selected":"")+">"+esc(r)+"</option>"}).join("");typeChanged()})}
+  $("a_media").checked=c.app.media;$("a_swap").checked=c.app.swap_ab;$("a_font").value=c.app.font_size;$("a_roms").innerHTML=(c.app.roots.length?c.app.roots:[c.app.roms_dir]).map(function(r){return '<option '+(r==c.app.roms_dir?"selected":"")+">"+esc(r)+"</option>"}).join("");typeChanged()})}
 function typeChanged(){var t=$("c_type").value;var web=["yandex","mailru","pcloud","pcloud_eu","koofr","nextcloud","webdav"].indexOf(t)>=0;
   $("c_user_w").classList.toggle("hidden",!web);$("c_pass_w").classList.toggle("hidden",!web);$("c_url_w").classList.toggle("hidden",["nextcloud","webdav"].indexOf(t)<0);$("c_path_w").classList.toggle("hidden",t!="local");$("c_help").textContent=HELP[t]||""}
 function cloudVals(){return {type:$("c_type").value,user:$("c_user").value,password:$("c_password").value,url:$("c_url").value,path:$("c_path").value,root:$("c_root").value||"GameROMs"}}
 function testCloud(){$("c_msg").innerHTML='<div class="msg">Проверяю...</div>';api("/api/config/test",{cloud:cloudVals()}).then(function(r){$("c_msg").innerHTML='<div class="msg '+(r.ok?"g":"r")+'">'+esc(r.text)+"</div>"})}
 function saveCloud(){api("/api/config",{cloud:cloudVals()}).then(function(){$("c_msg").innerHTML='<div class="msg g">Сохранено, подключаюсь...</div>';setTimeout(function(){tab("home");poll()},1200)})}
-function saveApp(){api("/api/config",{app:{media:$("a_media").checked,swap_ab:$("a_swap").checked,roms_dir:$("a_roms").value}}).then(function(){$("c_msg").innerHTML='<div class="msg g">Сохранено</div>';rescan("*")})}
+function saveApp(){api("/api/config",{app:{media:$("a_media").checked,swap_ab:$("a_swap").checked,font_size:+$("a_font").value,roms_dir:$("a_roms").value}}).then(function(){$("c_msg").innerHTML='<div class="msg g">Сохранено</div>';rescan("*")})}
 if(PIN)start();else showLogin("");
 </script>
 </body>
