@@ -162,7 +162,7 @@ class WebServer(object):
         return {"cloud": cv, "password_set": pw,
                 "app": {"media": cfg.media, "swap_ab": cfg.swap_ab, "font_size": cfg.font_size, "lang": cfg.lang, "roms_dir": cfg.roms_dir,
                         "roots": cfg.roots},
-                "types": ["yandex", "mailru", "pcloud", "pcloud_eu", "koofr", "nextcloud", "webdav", "local", "rclone"]}
+                "types": ["yandex", "mailru", "pcloud", "pcloud_eu", "koofr", "nextcloud", "webdav", "ftp", "ftps", "smb", "local", "rclone"]}
 
     def save_config(self, data):
         cfg = self.app.cfg

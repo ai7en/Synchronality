@@ -53,7 +53,7 @@ TR = {
         "folder_missing": "Папка не создана", "sys_err": "Ошибка", "wait": "Подождите...",
         "no_roms_dir": "Не найдена папка с ромами. Укажите roms_dir в config.ini.",
         "setup_title": "Настройка облака", "f_type": "Сервис", "f_user": "Логин", "f_pass": "Пароль приложения",
-        "f_url": "Адрес WebDAV (url)", "f_path": "Папка", "f_save": "Проверить и сохранить", "f_cancel": "Назад",
+        "f_url": "Адрес (url)", "f_path": "Папка", "f_save": "Проверить и сохранить", "f_cancel": "Назад",
         "web_hint": "Настроить с телефона:", "pin": "PIN", "checking": "Проверка подключения...",
         "h_setup": "A Изменить   B Назад   Влево/Вправо - сервис", "h_osk": "A Ввод  B Стереть  Y Заглавные  X Символы  START Готово",
         "s_cloud": "Настройка облака", "saved_pw": "(сохранён)", "unconf": "Облако не настроено",
@@ -91,7 +91,7 @@ TR = {
         "folder_missing": "Folder not created", "sys_err": "Error", "wait": "Please wait...",
         "no_roms_dir": "ROMs folder not found. Set roms_dir in config.ini.",
         "setup_title": "Cloud setup", "f_type": "Service", "f_user": "Login", "f_pass": "App password",
-        "f_url": "WebDAV address (url)", "f_path": "Folder", "f_save": "Test and save", "f_cancel": "Back",
+        "f_url": "Address (url)", "f_path": "Folder", "f_save": "Test and save", "f_cancel": "Back",
         "web_hint": "Set up from your phone:", "pin": "PIN", "checking": "Testing connection...",
         "h_setup": "A Edit   B Back   Left/Right - service", "h_osk": "A Type  B Delete  Y Caps  X Symbols  START Done",
         "s_cloud": "Cloud setup", "saved_pw": "(saved)", "unconf": "Cloud is not configured",
@@ -775,7 +775,7 @@ class App(object):
             self.popup = ""
 
     # ------------------------------------------------------------ настройка облака
-    TYPES = ["yandex", "mailru", "pcloud", "pcloud_eu", "koofr", "nextcloud", "webdav", "local"]
+    TYPES = ["yandex", "mailru", "pcloud", "pcloud_eu", "koofr", "nextcloud", "webdav", "ftp", "ftps", "smb", "local"]
 
     def open_setup(self, back):
         cv = self.cfg.cloud_values()
@@ -790,7 +790,7 @@ class App(object):
     def form_items(self):
         t = self.form["type"]
         items = ["type", "user", "password"]
-        if t in ("nextcloud", "webdav"):
+        if t in ("nextcloud", "webdav", "ftp", "ftps", "smb"):
             items.append("url")
         if t == "local":
             items = ["type", "path"]

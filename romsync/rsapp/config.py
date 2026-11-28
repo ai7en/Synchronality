@@ -3,6 +3,7 @@
 import configparser
 import glob
 import os
+import urllib.parse
 
 from . import cloud
 
@@ -16,7 +17,10 @@ CLOUD_TEMPLATE = u"""# Настройки облака для Rom Sync
 #   koofr      - Koofr
 #   nextcloud  - Nextcloud / ownCloud: укажите url вида https://хост/remote.php/dav/files/ЛОГИН/
 #   webdav     - любой WebDAV: укажите url
-#   local      - обычная папка (флешка, сетевой диск): укажите path
+#   ftp, ftps  - FTP-сервер: url вида ftp://192.168.1.10:21/папка (ftps - с шифрованием)
+#   smb        - сетевая папка Windows/NAS/роутера: url вида smb://192.168.1.10/ресурс/подпапка,
+#                user можно писать как ДОМЕН\\имя; пустой user - гостевой вход
+#   local      - обычная папка (флешка, смонтированный диск): укажите path
 #   rclone     - через rclone (Mega и др.), нужен rclone.conf с remote [cloud]
 [cloud]
 type =
@@ -210,6 +214,31 @@ class Config(object):
         cp = _read(self.cloud_path)
         return (cp.get("cloud", "root", fallback="GameROMs") or "GameROMs").strip().strip("/")
 
+    def _net_backend(self, typ, url, user, password, ca, verify):
+        if not url:
+            raise cloud.CloudError("в cloud.ini для этого типа нужен url")
+        if "://" not in url:
+            url = typ + "://" + url
+        u = urllib.parse.urlsplit(url)
+        if not u.hostname:
+            raise cloud.CloudError("не удалось разобрать адрес: %s" % url)
+        path = urllib.parse.unquote(u.path)
+        if typ == "smb":
+            from . import smb
+            parts = [x for x in path.split("/") if x]
+            if not parts:
+                raise cloud.CloudError("в адресе SMB нужно имя ресурса: smb://хост/ресурс")
+            domain = ""
+            if "\\" in user:
+                domain, user = user.split("\\", 1)
+            elif "@" in user:
+                user, domain = user.split("@", 1)
+            return (smb.SMBBackend(u.hostname, parts[0], user, password, "/".join(parts[1:]), u.port or 445, domain,
+                                   log=self.log), "smb")
+        from . import ftp
+        return (ftp.FTPBackend(u.hostname, u.port or 21, user, password, path, typ == "ftps", ca, verify,
+                               log=self.log), typ)
+
     CLOUD_KEYS = ("type", "user", "password", "url", "path", "root", "verify_tls")
 
     def cloud_values(self):
@@ -251,6 +280,8 @@ class Config(object):
                 typ = "rclone"
             else:
                 raise cloud.CloudError("облако не настроено", "unconfigured")
+        if typ in ("ftp", "ftps", "smb"):
+            return self._net_backend(typ, g("url"), g("user"), vals.get("password", ""), ca, verify)
         if typ == "local":
             if not g("path"):
                 raise cloud.CloudError("в cloud.ini для type = local нужен path")

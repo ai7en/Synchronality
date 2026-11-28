@@ -66,7 +66,7 @@ input[type=checkbox]{width:22px;height:22px}
       <label>Сервис</label><select id="c_type" onchange="typeChanged()"></select>
       <div id="c_user_w"><label>Логин</label><input id="c_user" type="text" autocomplete="off" autocapitalize="off"></div>
       <div id="c_pass_w"><label>Пароль приложения <span class="d" id="pwhint"></span></label><input id="c_password" type="password" autocomplete="new-password"></div>
-      <div id="c_url_w"><label>Адрес WebDAV (url)</label><input id="c_url" type="text" autocapitalize="off"></div>
+      <div id="c_url_w"><label>Адрес (url)</label><input id="c_url" type="text" autocapitalize="off"></div>
       <div id="c_path_w"><label>Папка (path)</label><input id="c_path" type="text" autocapitalize="off"></div>
       <label>Папка с ромами в облаке</label><input id="c_root" type="text" autocapitalize="off">
       <div class="d" id="c_help" style="margin-top:10px;font-size:13px"></div>
@@ -102,6 +102,8 @@ var HELP = {yandex:"Яндекс.Диск: пароль приложения (id
  mailru:"Mail.ru: пароль для внешнего приложения.", pcloud:"pCloud (США). Для Европы выберите pcloud_eu.",
  pcloud_eu:"pCloud (Европа).", koofr:"Koofr: пароль приложения.",
  nextcloud:"Адрес вида https://хост/remote.php/dav/files/ЛОГИН/", webdav:"Любой WebDAV-сервер.",
+ ftp:"Адрес вида ftp://192.168.1.10:21/папка. Пустой логин - анонимный вход.", ftps:"FTP с шифрованием (явный TLS): ftps://хост:21/папка.",
+ smb:"Адрес вида smb://192.168.1.10/ресурс/подпапка. Логин можно писать как ДОМЕН\\имя. Пустой логин - гостевой вход. Нужен SMB 2.1+.",
  local:"Обычная папка (флешка, сетевой диск).", rclone:"Через rclone: нужен rclone.conf на устройстве."};
 var STN = {synced:"ОК", cloud:"ОБЛАКО", device:"УСТР.", diff:"РАЗЛ."};
 function $(i){return document.getElementById(i)}
@@ -168,8 +170,8 @@ function loadLog(){api("/api/log").then(function(r){$("logbox").textContent=r.lo
 function loadCfg(){api("/api/config").then(function(c){CFG=c;var sel=$("c_type");sel.innerHTML='<option value="">- выберите -</option>'+c.types.map(function(t){return '<option value="'+t+'">'+t+"</option>"}).join("");
   sel.value=c.cloud.type;$("c_user").value=c.cloud.user;$("c_url").value=c.cloud.url;$("c_path").value=c.cloud.path;$("c_root").value=c.cloud.root||"GameROMs";$("c_password").value="";$("pwhint").textContent=c.password_set?"(сохранён, оставьте пустым чтобы не менять)":"";
   $("a_media").checked=c.app.media;$("a_swap").checked=c.app.swap_ab;$("a_font").value=c.app.font_size;$("a_roms").innerHTML=(c.app.roots.length?c.app.roots:[c.app.roms_dir]).map(function(r){return '<option '+(r==c.app.roms_dir?"selected":"")+">"+esc(r)+"</option>"}).join("");typeChanged()})}
-function typeChanged(){var t=$("c_type").value;var web=["yandex","mailru","pcloud","pcloud_eu","koofr","nextcloud","webdav"].indexOf(t)>=0;
-  $("c_user_w").classList.toggle("hidden",!web);$("c_pass_w").classList.toggle("hidden",!web);$("c_url_w").classList.toggle("hidden",["nextcloud","webdav"].indexOf(t)<0);$("c_path_w").classList.toggle("hidden",t!="local");$("c_help").textContent=HELP[t]||""}
+function typeChanged(){var t=$("c_type").value;var web=["yandex","mailru","pcloud","pcloud_eu","koofr","nextcloud","webdav","ftp","ftps","smb"].indexOf(t)>=0;
+  $("c_user_w").classList.toggle("hidden",!web);$("c_pass_w").classList.toggle("hidden",!web);$("c_url_w").classList.toggle("hidden",["nextcloud","webdav","ftp","ftps","smb"].indexOf(t)<0);$("c_path_w").classList.toggle("hidden",t!="local");$("c_help").textContent=HELP[t]||""}
 function cloudVals(){return {type:$("c_type").value,user:$("c_user").value,password:$("c_password").value,url:$("c_url").value,path:$("c_path").value,root:$("c_root").value||"GameROMs"}}
 function testCloud(){$("c_msg").innerHTML='<div class="msg">Проверяю...</div>';api("/api/config/test",{cloud:cloudVals()}).then(function(r){$("c_msg").innerHTML='<div class="msg '+(r.ok?"g":"r")+'">'+esc(r.text)+"</div>"})}
 function saveCloud(){api("/api/config",{cloud:cloudVals()}).then(function(){$("c_msg").innerHTML='<div class="msg g">Сохранено, подключаюсь...</div>';setTimeout(function(){tab("home");poll()},1200)})}
